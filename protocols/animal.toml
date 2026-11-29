@@ -1,0 +1,44 @@
+name = "Dog in the yard"
+description = "Phase 3: dog detection and person-vs-dog separation. Record video for ground truth."
+
+[[steps]]
+name = "Settle"
+label = "empty"
+duration_s = 60
+instructions = "Handler and dog outside the sensing area, still."
+
+[[steps]]
+name = "Handler stands still (control)"
+label = "person"
+note = "handler standing still at edge"
+duration_s = 30
+instructions = "Handler stands still just outside the boundary. This is the control for handler motion."
+
+[[steps]]
+name = "Dog on long lead, crossing links"
+label = "animal"
+note = "dog on lead"
+duration_s = 30
+repeat = 3
+rest_s = 20
+instructions = "Handler stays still outside the area; dog crosses the links on a long lead (call it across)."
+
+[[steps]]
+name = "Dog free roam, handler indoors"
+label = "animal"
+note = "dog free roam"
+duration_s = 120
+instructions = "Handler goes inside; dog roams freely. Use video to correct labels afterwards."
+
+[[steps]]
+name = "Person and dog together"
+label = "person+animal"
+note = "walk dog through yard"
+duration_s = 40
+instructions = "Walk the dog through the yard together."
+
+[[steps]]
+name = "Settle"
+label = "empty"
+duration_s = 60
+instructions = "Everyone out of the sensing area."

@@ -1,0 +1,8 @@
+name = "Empty-yard baseline"
+description = "Phase 1: 10 min empty yard. Repeat at different times of day and in wind."
+
+[[steps]]
+name = "Empty yard"
+label = "empty"
+duration_s = 600
+instructions = "Nobody in the yard. Keep pets inside. Note wind, rain and indoor activity in the session notes."

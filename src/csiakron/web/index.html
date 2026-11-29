@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>csi-akron · yard sensing</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="viz-root">
+  <header class="bar">
+    <div class="brand">csi-akron <span class="muted" id="site-name"></span></div>
+    <div class="status" id="status" role="status" aria-live="polite"><span class="status-icon" aria-hidden="true">○</span><span class="status-text">Connecting…</span></div>
+    <div class="hero" title="Fused yard score: the k-th largest link z-score">
+      <span class="hero-label">Yard score</span><span id="fused" class="hero-val">–</span>
+    </div>
+    <div class="meta" id="meta"></div>
+    <div class="actions">
+      <button id="btn-cal" title="Re-learn the empty-yard baseline (make sure the yard is empty)">Recalibrate</button>
+      <button id="btn-rec" class="rec">Record</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card map-card">
+      <h2>Yard <span class="muted">links colored by motion z · heat = coarse location</span></h2>
+      <div class="map-wrap" id="map-wrap">
+        <canvas id="rti"></canvas>
+        <svg id="map" role="img" aria-label="Yard map with sensing links"></svg>
+      </div>
+      <div class="legend" id="map-legend"></div>
+    </section>
+
+    <section class="card side">
+      <div class="panel">
+        <h2>Ground truth</h2>
+        <p class="hint">Toggle what is in the yard right now. Labels are timestamped and saved with the recording.</p>
+        <div class="label-buttons" id="label-buttons"></div>
+        <div class="row">
+          <input id="note" placeholder="note, e.g. dog 25 kg · walk N2→N3" aria-label="label note">
+          <button id="btn-marker">Marker</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Protocol</h2>
+        <div class="row">
+          <select id="proto-select" aria-label="protocol"></select>
+          <button id="btn-proto-load">Load</button>
+        </div>
+        <div id="proto-status" class="proto-status"></div>
+        <div class="row">
+          <button id="btn-proto-start">Start</button>
+          <button id="btn-proto-next">Next step</button>
+          <button id="btn-proto-abort">Abort</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Detections</h2>
+        <div id="events" class="events"></div>
+      </div>
+    </section>
+
+    <section class="card timeline-card">
+      <h2>Yard score <span class="muted">fused z over the last 2 minutes · detections and ground-truth labels below</span></h2>
+      <div class="timeline-wrap"><canvas id="timeline"></canvas></div>
+    </section>
+
+    <section class="card links-card">
+      <h2>Links <span class="muted">amplitude deviation from running mean (subcarrier × last 30 s) · motion z (last 60 s)</span></h2>
+      <div id="links" class="links"></div>
+      <details>
+        <summary>Link table</summary>
+        <div id="link-table" class="table-wrap"></div>
+      </details>
+    </section>
+
+    <section class="card nodes-card">
+      <h2>Nodes &amp; sources</h2>
+      <div id="nodes" class="table-wrap"></div>
+      <details>
+        <summary>Log</summary>
+        <pre id="log" class="log"></pre>
+      </details>
+    </section>
+  </main>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

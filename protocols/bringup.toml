@@ -1,0 +1,40 @@
+name = "Bring-up check"
+description = "Phase 0: every node streams, both link families appear, links respond to motion."
+
+[[steps]]
+name = "Check the dashboard"
+instructions = "All nodes listed under Nodes, links R->Nk and Ni->Nj present at the expected rate (≈ sound_hz / ping_hz). Press Next."
+duration_s = 0
+
+[[steps]]
+name = "Quiet calibration"
+label = "empty"
+duration_s = 60
+instructions = "Nobody in the yard or near the nodes. Baselines calibrate during this step."
+
+[[steps]]
+name = "Wave next to N1"
+label = "other"
+note = "bring-up: wave at N1"
+duration_s = 10
+instructions = "Stand 1 m from N1 and wave both arms. Every link touching N1 should rise."
+
+[[steps]]
+name = "Wave next to N2"
+label = "other"
+note = "bring-up: wave at N2"
+duration_s = 10
+instructions = "Stand 1 m from N2 and wave both arms."
+
+[[steps]]
+name = "Wave next to N3"
+label = "other"
+note = "bring-up: wave at N3"
+duration_s = 10
+instructions = "Stand 1 m from N3 and wave both arms."
+
+[[steps]]
+name = "Settle"
+label = "empty"
+duration_s = 30
+instructions = "Leave the yard. Afterwards run `csi-akron inspect` on this session."

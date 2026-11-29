@@ -1,0 +1,71 @@
+name = "Person walks"
+description = "Phase 2: detection vs distance and activity (~11 min of timed steps plus manual pauses)."
+
+[[steps]]
+name = "Settle"
+label = "empty"
+duration_s = 60
+instructions = "Stand outside the sensing area, still."
+
+[[steps]]
+name = "Cross N2-N3 at midpoint"
+label = "person"
+note = "cross N2-N3 midpoint"
+duration_s = 12
+repeat = 5
+rest_s = 15
+instructions = "Walk at normal pace straight across the N2-N3 link at its midpoint, continue out of the area."
+
+[[steps]]
+name = "Cross N1-N2 at midpoint"
+label = "person"
+note = "cross N1-N2 midpoint"
+duration_s = 12
+repeat = 5
+rest_s = 15
+instructions = "Walk across the N1-N2 link at its midpoint and out of the area."
+
+[[steps]]
+name = "Walk parallel to N2-N3 at 1 m"
+label = "person"
+note = "parallel N2-N3 offset 1m"
+duration_s = 20
+repeat = 3
+rest_s = 15
+instructions = "Walk the full length of N2-N3, 1 m inside the yard from the link line."
+
+[[steps]]
+name = "Walk parallel to N2-N3 at 4 m"
+label = "person"
+note = "parallel N2-N3 offset 4m"
+duration_s = 20
+repeat = 3
+rest_s = 15
+instructions = "Walk the full length of N2-N3, 4 m inside the yard from the link line."
+
+[[steps]]
+name = "Stand still at yard center"
+label = "person"
+note = "stand still center"
+duration_s = 30
+instructions = "Walk to the yard center and stand still until the step ends, then leave."
+
+[[steps]]
+name = "Crouch and garden"
+label = "person"
+note = "crouch/garden"
+duration_s = 30
+instructions = "Crouch near the middle and make small gardening motions."
+
+[[steps]]
+name = "Jog the perimeter"
+label = "person"
+note = "jog perimeter"
+duration_s = 40
+instructions = "Jog once around the yard just inside the boundary."
+
+[[steps]]
+name = "Settle"
+label = "empty"
+duration_s = 60
+instructions = "Leave the sensing area."

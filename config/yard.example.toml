@@ -1,0 +1,79 @@
+# Site configuration for csi-akron. Copy to config/yard.toml and edit.
+#
+# Coordinates are meters. Pick a house corner as the origin:
+#   x runs along the yard-facing house wall, y points away from the house, z is height.
+# Measure each node's position after you mount it; the dashboard map, link geometry and
+# localization all use these numbers.
+
+[radio]
+band = "2g"     # what the nodes are set to (informational; recorded in session metadata)
+channel = 6
+
+[yard]
+name = "Back yard"
+# Area of interest (polygon). Localization and the simulator's "inside the yard" labels use it.
+boundary = [[0, 0], [20, 0], [20, 15], [0, 15]]
+# House footprint, drawn on the map only.
+house = [[0, -8], [20, -8], [20, 0], [0, 0]]
+
+# Vegetation and structures inside or near links. Trees and shrubs sway in wind: the
+# simulator uses them, and it's worth noting which links pass through them.
+[[yard.obstacles]]
+kind = "tree"
+x = 15.5
+y = 11.0
+r = 1.8
+
+[[yard.obstacles]]
+kind = "shrub"
+x = 3.0
+y = 2.0
+r = 0.8
+
+# The ZenWiFi node the sensing nodes associate with (ideally at a yard-facing window).
+[router]
+name = "XT8 living room"
+x = 10.0
+y = -0.3
+z = 1.2
+bssid = ""          # optional: the AiMesh node's 5/2.4 GHz BSSID you lock nodes to
+wall_loss_db = 6.0  # simulator only
+
+# One entry per XIAO ESP32-C5. `id` must match the firmware `set id <n>`.
+[[nodes]]
+id = 1
+name = "n1-patio"
+x = 10.0
+y = 2.0
+z = 1.0
+
+[[nodes]]
+id = 2
+name = "n2-west-corner"
+x = 1.0
+y = 13.5
+z = 1.0
+
+[[nodes]]
+id = 3
+name = "n3-east-corner"
+x = 19.0
+y = 13.5
+z = 1.0
+
+[detection]
+fs = 50.0            # Hz, per-link resampled rate (match sound_hz / ping_hz)
+window_s = 1.0
+hop_s = 0.2
+feature = "var"      # var | decorr | pca | combo
+ltf = "lltf"         # lltf | htltf | auto
+z_on = 4.0
+z_off = 2.0
+min_on = 2
+min_off = 5
+fusion = "kth"       # kth | max | mean
+fusion_k = 2
+links = "all"        # all | router | peer | "N1->N2,N2->N1,..."
+calib_s = 30.0
+baseline_tau_s = 600
+min_event_s = 0.6

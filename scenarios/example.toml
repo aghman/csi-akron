@@ -1,0 +1,38 @@
+# Simulator scenario (csi-akron simulate --scenario scenarios/example.toml, or live --sim scenarios/example.toml).
+# Coordinates in the site config's yard frame. Actor kinds: person, child, dog, cat, deer.
+name = "example"
+duration_s = 300
+seed = 3
+wind = 0.25        # 0 calm .. 1 strong gusts (sways trees/shrubs in the config)
+sound_hz = 50
+ping_hz = 50
+mode = "both"      # both | router | mesh
+loss = 0.02
+
+[[actors]]
+kind = "person"
+start_s = 45
+path = [[-1.5, 7.0], [21.5, 7.0]]
+
+[[actors]]
+kind = "person"
+start_s = 90
+# [x, y, dwell_s]: stop for 8 s in the middle of the yard
+path = [[10.0, -0.2], [10.0, 9.0, 8.0], [21.5, 12.0]]
+
+[[actors]]
+kind = "dog"
+start_s = 150
+wander_s = 50
+entry = [21.5, 4.0]
+
+[[actors]]
+kind = "cat"
+start_s = 230
+path = [[-1.0, 14.0], [8.0, 10.0], [21.0, 14.5]]
+
+[[actors]]
+kind = "person"
+indoor = true
+start_s = 260
+path = [[3.0, -3.0], [17.0, -3.0]]

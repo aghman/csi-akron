@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dashboard-sim",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "csi-akron", "live", "--sim", "scenarios/example.toml", "--port", "8787", "--sessions", "sessions"],
+      "port": 8787
+    }
+  ]
+}
