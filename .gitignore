@@ -43,6 +43,10 @@ __pycache__/
 # Experiment data (large; keep it out of git, back it up elsewhere)
 sessions/
 *.pkl
+# Analysis output and trained models (re-creatable from sessions)
+reports/
+/model.json
+models/
 
 # Firmware
 firmware/build/

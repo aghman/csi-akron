@@ -6,6 +6,7 @@ using three Seeed XIAO ESP32-C5 boards and an ASUS ZenWiFi AX (XT8) mesh.
 * **[docs/DESIGN.md](docs/DESIGN.md)** - the experiment: questions, topology, variables, session protocol, metrics, risks
 * **[docs/HARDWARE_SETUP.md](docs/HARDWARE_SETUP.md)** - flash and provision the boards, router settings, placement, bench checks
 * **[docs/PROTOCOL.md](docs/PROTOCOL.md)** - wire format, node commands, session file format
+* **[docs/WORKPLAN.md](docs/WORKPLAN.md)** - workplan, detailed design of the remaining work, and the beads (`bd ready --label agent`) that track it
 
 ## How it works
 
