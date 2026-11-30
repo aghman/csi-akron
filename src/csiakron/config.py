@@ -77,6 +77,7 @@ class DetectionConfig:
     spec_window_s: float = 2.56  # window for gait spectrum features
     feature: str = "var"         # var | decorr | pca | combo
     ltf: str = "lltf"            # lltf | htltf | auto
+    clock: str = "fit"           # fit: host time recovered from each node's µs counter | arrival
     z_on: float = 4.0
     z_off: float = 2.0
     min_on: int = 2              # windows above z_on to switch a link (and the yard) on

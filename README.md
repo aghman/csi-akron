@@ -94,8 +94,8 @@ To use a phone in the yard as the labeling and protocol remote, bind to the LAN:
 | `node TARGET CMD` | send one command to a node over serial or UDP (`status`, `get`, `set sound_hz 100`, …) |
 | `provision TARGET k=v …` | set keys, save, reboot |
 | `simulate` | write simulated sessions, or `--udp HOST:PORT` to emulate nodes on the network |
-| `inspect SESSION` | per-link rate, loss, RSSI and CSI layouts. The bring-up check |
-| `analyze SESSION…` | run the detector offline. Print events and metrics against labels |
+| `inspect SESSION` | per-link rate, loss, RSSI and CSI layouts. Per node: clock drift, uplink delay, and timing agreement between receivers. The bring-up check |
+| `analyze SESSION…` | run the detector offline. Print events and metrics against labels. `--clock arrival` uses datagram arrival times instead of the recovered node clock |
 | `evaluate SESSION…` | compare link sets (e.g. router vs peer) on the same recordings |
 | `train SESSION…` | train the person/animal/none classifier (`--cv` = leave-one-session-out) |
 | `plot SESSION` | overview, per-link waterfall, map and link-quality PNGs |
@@ -108,6 +108,7 @@ firmware/csi_node/      Arduino sketch for the XIAO ESP32-C5 (ESP-IDF 5.5 APIs);
 src/csiakron/           host package
   wire.py layout.py     frame format, CSI buffer -> subcarriers
   ingest.py live.py     UDP / serial / replay / sim sources, live pipeline
+  clock.py              per-node clock recovery from the nodes' µs counters
   dsp.py detect.py      conditioning, features, baselines, detection, fusion, events
   rti.py classify.py    localization heat map, event classification
   evaluate.py           metrics against ground truth

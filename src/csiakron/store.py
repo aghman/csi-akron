@@ -3,11 +3,12 @@
 A session is a directory::
 
     meta.json         experiment metadata (site config snapshot, node info, tags, notes)
-    frames.bin        "CSR1" header, then records: <f8 host_ts> <u2 len> <frame bytes>
+    frames.bin        "CSR1" header, then records: <f8 arrival_ts> <u2 len> <frame bytes>
     events.jsonl      ground-truth labels, markers, protocol steps (one JSON object per line)
     detections.jsonl  detector events written live (re-creatable with `csi-akron analyze`)
 
-frames.bin is append-only and flushed every second, so a crash loses at most ~1 s.
+frames.bin is append-only and flushed every second, so a crash loses at most ~1 s. It stores the
+time each frame reached the host; clock recovery (clock.py) runs when the session is read.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from typing import Iterator
 
 import numpy as np
 
+from .clock import CLOCK_MODES, recover
 from .layout import extract
 from .links import LinkKey
 from .wire import Frame, WireError
@@ -63,14 +65,16 @@ class SessionWriter:
         tmp.replace(self.dir / "meta.json")
 
     def write_frame(self, f: Frame) -> None:
+        """Record a frame with the time it arrived (store raw: clock recovery runs on read)."""
         data = f.encode()
+        ts = f.arrival_ts if f.arrival_ts is not None else f.host_ts
         with self._lock:
-            self._frames.write(REC_HDR.pack(f.host_ts, len(data)))
+            self._frames.write(REC_HDR.pack(ts, len(data)))
             self._frames.write(data)
             self.n_frames += 1
             if self.t_first is None:
-                self.t_first = f.host_ts
-            self.t_last = f.host_ts
+                self.t_first = ts
+            self.t_last = ts
             now = time.monotonic()
             if now - self._last_flush > 1.0:
                 self._flush_locked()
@@ -160,7 +164,19 @@ class Session:
     def name(self) -> str:
         return self.meta.get("name", self.dir.name)
 
-    def iter_frames(self) -> Iterator[Frame]:
+    def iter_frames(self, clock: str = "fit") -> Iterator[Frame]:
+        """Frames in recorded (arrival) order.
+
+        ``clock="fit"`` puts each frame on the host clock recovered from its node's µs counter
+        (``clock.py``; the arrival time stays in ``frame.arrival_ts``). ``clock="arrival"`` gives the
+        times as recorded.
+        """
+        if clock not in CLOCK_MODES:
+            raise ValueError(f"clock must be one of {CLOCK_MODES}, not {clock!r}")
+        frames = self._iter_recorded()
+        return recover(frames) if clock == "fit" else frames
+
+    def _iter_recorded(self) -> Iterator[Frame]:
         with (self.dir / "frames.bin").open("rb") as fh:
             if fh.read(4) != FILE_MAGIC:
                 raise WireError("frames.bin: bad magic")
@@ -182,16 +198,16 @@ class Session:
         t0 = self.meta.get("t_first")
         t1 = self.meta.get("t_last")
         if t0 is None or t1 is None:
-            ts = [f.host_ts for f in self.iter_frames()]
+            ts = [f.host_ts for f in self._iter_recorded()]
             if not ts:
                 return (0.0, 0.0)
             t0, t1 = min(ts), max(ts)
         return float(t0), float(t1)
 
-    def load_links(self, ltf: str = "lltf") -> dict[LinkKey, LinkData]:
+    def load_links(self, ltf: str = "lltf", clock: str = "fit") -> dict[LinkKey, LinkData]:
         acc: dict[LinkKey, dict] = defaultdict(lambda: {"t": [], "csi": [], "rssi": [], "nf": [], "seq": [],
                                                         "sc": None, "ltf": None, "skipped": 0})
-        for f in self.iter_frames():
+        for f in self.iter_frames(clock):
             seg = extract(f, ltf)
             if seg is None:
                 continue

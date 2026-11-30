@@ -65,6 +65,10 @@ class Frame:
     csi: bytes
     host_ts: float = 0.0
     ver: int = WIRE_VERSION
+    # Not part of the wire format. Set by clock.ClockRecovery, which replaces host_ts (the arrival
+    # time as received or recorded) with the time recovered from rx_ts_us and keeps the arrival here.
+    arrival_ts: float | None = field(default=None, compare=False, repr=False)
+    clock_fit: bool = field(default=False, compare=False, repr=False)
 
     @property
     def mac_str(self) -> str:

@@ -53,9 +53,10 @@ def plot_session(session_dir: str | Path, site: SiteConfig, out_dir: str | Path 
     s = Session.open(session_dir)
     out = Path(out_dir) if out_dir else s.dir / "plots"
     out.mkdir(parents=True, exist_ok=True)
-    det, ticks = run_offline(site, s.iter_frames(), classifier=classifier, links=links, keep_ticks=True)
+    det, ticks = run_offline(site, s.iter_frames(site.detection.clock), classifier=classifier, links=links,
+                              keep_ticks=True)
     labels = s.labels()
-    data = s.load_links(site.detection.ltf)
+    data = s.load_links(site.detection.ltf, site.detection.clock)
     if not ticks:
         raise ValueError("session has no frames")
     t0 = ticks[0].t

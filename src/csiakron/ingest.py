@@ -242,7 +242,7 @@ class ReplaySource(Source):
             wall0 = time.time()
             data0 = None
             offset = 0.0
-            for f in s.iter_frames():
+            for f in s.iter_frames(clock="arrival"):  # as recorded; the pipeline recovers the clock
                 if self.stopped:
                     return
                 if data0 is None:

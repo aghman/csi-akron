@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from csiakron.links import LinkKey, link_matches, select_links
@@ -56,8 +58,10 @@ def test_session_roundtrip(tmp_path):
     w.write_event({"t": 100.5, "kind": "label", "label": "person", "state": "start"})
     w.close()
     s = Session.open(w.dir)
-    back = list(s.iter_frames())
+    back = list(s.iter_frames(clock="arrival"))
     assert len(back) == len(frames) and back[10] == frames[10]
+    fit = list(s.iter_frames())  # default: clock recovered; the recorded time is kept as arrival_ts
+    assert [f.arrival_ts for f in fit] == [f.host_ts for f in frames]
     assert s.meta["tags"] == {"x": 1} and s.meta["n_frames"] == len(frames)
     t0, t1 = s.time_range()
     assert t0 == frames[0].host_ts and t1 == frames[-1].host_ts
@@ -70,3 +74,8 @@ def test_session_roundtrip(tmp_path):
     with (w.dir / "frames.bin").open("ab") as fh:
         fh.write(b"\x00\x01\x02")
     assert len(list(Session.open(w.dir).iter_frames())) == len(frames)
+    # a clock-recovered frame is recorded with its arrival time (store raw)
+    w2 = SessionWriter(tmp_path / "rerecord", "rerecord", exact_dir=True)
+    w2.write_frame(replace(fit[10], host_ts=fit[10].arrival_ts - 0.5))
+    w2.close()
+    assert next(Session.open(w2.dir).iter_frames(clock="arrival")).host_ts == frames[10].host_ts

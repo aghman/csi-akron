@@ -67,6 +67,7 @@ window_s = 1.0
 hop_s = 0.2
 feature = "var"      # var | decorr | pca | combo
 ltf = "lltf"         # lltf | htltf | auto
+clock = "fit"        # fit: host time recovered from each node's µs counter | arrival: datagram arrival time
 z_on = 4.0
 z_off = 2.0
 min_on = 2

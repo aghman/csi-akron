@@ -107,7 +107,7 @@ def score(events: list[Event], labels: list[Label], duration_s: float, name: str
 
 
 def evaluate_session(session: Session, site: SiteConfig, classifier=None, links: str | None = None):
-    det, _ = run_offline(site, session.iter_frames(), classifier=classifier, links=links)
+    det, _ = run_offline(site, session.iter_frames(site.detection.clock), classifier=classifier, links=links)
     t0, t1 = session.time_range()
     return score(det.events, session.labels(), t1 - t0, session.name), det
 
@@ -151,7 +151,7 @@ def build_dataset(sessions: list[Session], site: SiteConfig, links: str | None =
     """
     X, y, groups, rows = [], [], [], []
     for gi, s in enumerate(sessions):
-        det, _ = run_offline(site, s.iter_frames(), links=links)
+        det, _ = run_offline(site, s.iter_frames(site.detection.clock), links=links)
         labels = s.labels()
         for ev in det.events:
             f = event_features(ev)

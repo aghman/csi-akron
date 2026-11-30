@@ -85,10 +85,34 @@ Commands, over serial or `CCMD`: `help`, `status`, `get`, `set <key> <value>`, `
 ```
 sessions/20261129-101500_person-walks/
   meta.json          {"name", "created", "tags", "notes", "site": {...}, "nodes": {...}, "n_frames", "t_first", "t_last", ...}
-  frames.bin         "CSR1" then records: <f8 host_ts><u2 len><frame bytes>
+  frames.bin         "CSR1" then records: <f8 arrival_ts><u2 len><frame bytes>
   events.jsonl       ground truth and markers
   detections.jsonl   events the live detector produced
 ```
+
+### Frame times
+
+`frames.bin` stores the host time each frame arrived (its datagram's receive time, shared by all
+frames of a batch and shifted by uplink delay). Readers recover each frame's time from the node's
+own counter, `rx_ts_us`, by default (`Session.iter_frames(clock="fit")`, `src/csiakron/clock.py`):
+
+* Per node, `rx_ts_us` is unwrapped to 64 bits (it wraps every 71.6 min).
+* The lower envelope of arrival time minus node time is fitted over a sliding 120 s window,
+  giving a clock offset and drift.
+* A reboot (`frame_no` falls back, or the counter jumps out of step with arrival time) restarts
+  the fit.
+
+The live pipeline runs the same recovery after recording, so live and offline agree. Recovered
+times keep the uplink's smallest delay, a constant of a few ms per node that no host-side method
+can separate from clock offset.
+
+`clock = "arrival"` in `[detection]`, or `--clock arrival`, uses the arrival times instead.
+`inspect` reports per node:
+
+* the counter's zero time (its offset), the drift in ppm and the fit residual;
+* the uplink delay distribution;
+* for soundings heard by two receivers, the time difference per receiver pair, which should be
+  near zero.
 
 `events.jsonl` lines:
 
