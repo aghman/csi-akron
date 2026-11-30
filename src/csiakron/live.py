@@ -1,7 +1,10 @@
-"""Live pipeline: sources -> (recorder) -> detector -> dashboard state.
+"""Live pipeline: sources -> (recorder) -> clock recovery -> detector -> dashboard state.
 
 One worker thread owns the detector. Sources push into a queue; the dashboard reads
 snapshots (published at 10 Hz into a ring buffer) and calls the control methods.
+
+The recorder stores frames as they arrived; clock recovery then runs exactly as it does when a
+recorded session is read (``Session.iter_frames``), so live and offline see the same frame times.
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from . import __version__
+from .clock import CLOCK_MODES, ClockRecovery
 from .config import SiteConfig
 from .detect import Detector
 from .protocols import ProtocolRunner
@@ -33,6 +37,9 @@ class Pipeline:
     def __init__(self, site: SiteConfig, classifier=None, record_root: str | Path = "sessions",
                  links: str | None = None):
         self.site = site
+        if site.detection.clock not in CLOCK_MODES:
+            raise ValueError(f"detection.clock must be one of {CLOCK_MODES}")
+        self.clock = ClockRecovery(on_reset=self._clock_reset) if site.detection.clock == "fit" else None
         self.detector = Detector(site, classifier=classifier, links=links)
         self.record_root = Path(record_root)
         self.recorder: SessionWriter | None = None
@@ -118,7 +125,9 @@ class Pipeline:
     def _frame(self, f: Frame) -> None:
         self.n_frames += 1
         if self.recorder is not None:
-            self.recorder.write_frame(f)
+            self.recorder.write_frame(f)  # arrival time: store raw
+        if self.clock is not None:
+            self.clock.push(f)
         for tk in self.detector.push(f):
             self._pending_ticks.append([_r(tk.t, 2), _r(tk.fused), bool(tk.active),
                                         {k: _r(v, 1) for k, v in tk.link_z.items()}])
@@ -130,6 +139,9 @@ class Pipeline:
                 self._pending_events.append(d)
                 if self.recorder is not None:
                     self.recorder.write_detection(d)
+
+    def _clock_reset(self, node: int, arrival: float) -> None:
+        self.add_marker(f"node {node}: clock restarted (reboot?), clock fit reset")
 
     def _external_event(self, ev: dict) -> None:
         """Label/marker events from replay or simulation (ground truth)."""
@@ -285,6 +297,9 @@ class Pipeline:
                 "logs": list(self.logs)[-50:], "frames": self.n_frames, "dropped": self.n_dropped,
                 "t": det.t_last, "seq": self._seq,
                 "rti_extent": det.rti.extent,
+                "clock": None if self.clock is None else {
+                    str(n): {k: _r(v, 3) if isinstance(v, float) else v for k, v in s.items()}
+                    for n, s in self.clock.summary().items()},
             }
 
 

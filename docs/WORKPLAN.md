@@ -162,15 +162,24 @@ on reboot.
 
 **Design.** A new module `clock.py` with one `NodeClock` per `rx_node`:
 
-* **Unwrap.** Extend `rx_ts_us` to 64 bits by tracking wraps: a backward step of more than 2³¹ µs
-  is a wrap. A backward step with the batch's `uptime_ms` reset is a **reboot**: reset the fit and
-  add a marker.
+* **Unwrap.** Extend `rx_ts_us` to 64 bits by tracking wraps. Each step is taken modulo 2³², with as
+  many whole wraps added as the arrival-time step calls for. A **reboot** resets the fit and adds a
+  marker. It shows when `frame_no` falls back, or when the node step and the arrival step disagree
+  by more than 3 s.
+  *As built:* this differs from the first design, which used the batch's `uptime_ms`. That field
+  never reaches the frame stream and is not in `frames.bin`, so live and offline could not agree
+  on it. A backward step under 1 s that arrives within 1 s is a reordered frame. It is mapped, but
+  not used for fitting.
 * **Fit.** Model `host = a + b · node_s`. Arrival delay is never negative, so the lower envelope of
   `arrival − node_s` estimates the offset. Keep the minimum per 2 s bucket over a sliding 120 s
   window, and fit `a` and `b` to those minima with least squares. Crystal error is tens of ppm,
   which is tens of ms per hour, so drift must be tracked and not only the offset.
-* **Output.** `host_ts = a + b · node_s`, which is monotonic per node. Until the fit has 10 s of
-  data, use arrival time and flag the frames as unfitted.
+* **Output.** `host_ts = a + b · node_s`, clamped to at most the arrival time and monotonic per node.
+  Until the fit has 10 s of data, frames are flagged as unfitted.
+  *As built:* during those 10 s, frames use the running minimum of `arrival − node_s`, not the
+  arrival time. That is never later than arrival, and it avoids a jump when the fit takes over.
+  The recovered time keeps the uplink's smallest delay. That is a constant few ms per node, which
+  timestamps alone cannot separate from clock offset.
 * **Placement.** A `ClockRecovery` stage between the sources and the detector, in `live.Pipeline`
   (before `detector.push`) and in `Session.iter_frames(clock="fit")`. The default becomes `fit`,
   with `clock="arrival"` available for comparison. Recording is unchanged: `frames.bin` keeps arrival
@@ -190,6 +199,28 @@ offset, drift in ppm and residual per node.
 * Detector band features on that session match the ideal-clock session within a tolerance stated in
   the test. The arrival-time baseline is reported alongside, which gives the effect size of gap 1.
 * Live and offline produce identical events on a replayed session.
+
+*Status (csi-5bb):* implemented in `clock.py`, with tests in `tests/test_clock.py`. WP 1.2's
+simulator uplink is not built yet, so the session checks use a test-local emulation with WP 1.2's
+parameters:
+
+* 40 ms or 4-frame batches;
+* 3 ms + Exp(8 ms) delay;
+* 0.2% stalls of 150 ms.
+
+Measured on that emulation:
+
+| Measure | Recovered | Arrival time |
+|---|---|---|
+| Timing spread, p95 | 0.08 ms | 21 ms |
+| Constant bias | 3.1 ms (the base latency) | — |
+| Receiver cross-check, p95 | 0.1 ms | 34 ms |
+| Band features, worst link | 0.006 | 0.08 |
+
+The band-feature reference is the ideal clock shifted by the 3.1 ms bias. A constant shift alone
+moves the band features of one link by about 0.05 through bin phase.
+
+When WP 1.2 lands, switch these tests to the simulator's `[uplink]`.
 
 ### WP 1.2 Simulator uplink realism
 

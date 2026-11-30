@@ -513,6 +513,9 @@ class Simulator:
                 for i, ti in enumerate(tt):
                     frames.append(self._frame(ln, float(ti), int(seqs[keep][i]), lltf[i], ht[i], int(rssi[i]), t0))
         frames.sort(key=lambda fr: fr.host_ts)
+        for fr in frames:
+            fr.frame_no = self._frame_no[fr.rx_node]
+            self._frame_no[fr.rx_node] += 1
         return frames
 
     def _frame(self, ln: _Link, t: float, seq: int, lltf: np.ndarray, ht: np.ndarray, rssi: int, t0: float) -> Frame:
@@ -522,8 +525,7 @@ class Simulator:
         if self.rng.random() < 0.5:
             flags |= FLAG_FIRST_WORD_INVALID
             buf[:4] = self.rng.integers(-128, 127, 4)
-        fn = self._frame_no[ln.rx]
-        self._frame_no[ln.rx] = fn + 1
+        fn = 0  # numbered in reception order by _chunk, like the firmware's per-node counter
         rx_ts = int((t + self._clock_off[ln.rx]) * 1e6) & 0xFFFFFFFF
         return Frame(
             rx_node=ln.rx, src_kind=ln.src_kind, tx_node=ln.tx_node, flags=flags, src_mac=ln.mac, rssi=rssi,

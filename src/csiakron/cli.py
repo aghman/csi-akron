@@ -27,7 +27,7 @@ def _site(args) -> SiteConfig:
               file=sys.stderr)
     site = load_config(path)
     det = site.detection
-    for name in ("z_on", "z_off", "fusion_k", "feature", "fusion", "ltf"):
+    for name in ("z_on", "z_off", "fusion_k", "feature", "fusion", "ltf", "clock"):
         v = getattr(args, name, None)
         if v is not None:
             setattr(det, name, v)
@@ -215,6 +215,7 @@ def _dc(obj):
 
 
 def cmd_inspect(args) -> int:
+    from .clock import ClockRecovery, CrossCheck
     from .layout import layout_signature
     from .links import LinkKey
     from .store import Session
@@ -222,7 +223,12 @@ def cmd_inspect(args) -> int:
 
     s = Session.open(args.session)
     per = defaultdict(lambda: {"n": 0, "layouts": Counter(), "rssi": [], "t": [], "fwi": 0, "seq": [], "nf": []})
-    for f in s.iter_frames():
+    rec = ClockRecovery()
+    xc_fit, xc_arr = CrossCheck(), CrossCheck()
+    for f in s.iter_frames(clock="arrival"):
+        xc_arr.push(f)
+        rec.push(f)
+        xc_fit.push(f)
         d = per[str(LinkKey.from_frame(f))]
         d["n"] += 1
         d["layouts"][layout_signature(f)] += 1
@@ -248,12 +254,32 @@ def cmd_inspect(args) -> int:
               f"first_word_invalid {100 * d['fwi'] / d['n']:.0f}%{loss}")
         for sig, c in d["layouts"].most_common(6):
             print(f"    {c:7d} x {sig}")
+    _print_clock(rec, xc_fit, xc_arr)
     labs = s.labels()
     if labs:
         print("\nlabels:")
         for lb in labs:
             print(f"  {lb.t0 - t0:8.1f} .. {lb.t1 - t0:8.1f}  {lb.label:14s} {lb.note}")
     return 0
+
+
+def _print_clock(rec, xc_fit, xc_arr) -> None:
+    print("\nclock (host time recovered from each node's µs counter; delay = arrival - recovered):")
+    for node, c in rec.summary().items():
+        zero = (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(c["zero_ts"]))
+                if math.isfinite(c["zero_ts"]) else "-")
+        print(f"  N{node}: offset: counter zero at {zero}, drift {_f(c['drift_ppm'], 1)} ppm, "
+              f"fit residual {_f(c['fit_resid_ms'])} ms, delay p50 {_f(c['delay_p50_ms'], 1)} / "
+              f"p95 {_f(c['delay_p95_ms'], 1)} ms, unfitted {100 * c['unfitted'] / max(c['frames'], 1):.1f}%, "
+              f"{c['wraps']} wraps, {c['resets']} resets, {c['reordered']} reordered")
+    arr = xc_arr.summary()
+    fit = xc_fit.summary()
+    if fit:
+        print("cross-check (one sounding heard by two receivers; recovered vs arrival time difference):")
+        for (a, b), r in fit.items():
+            ra = arr.get((a, b), {})
+            print(f"  N{a}/N{b}: {r['n']} soundings, recovered median {r['median_ms']:+.2f} ms "
+                  f"p95 |dt| {r['p95_abs_ms']:.2f} ms; arrival p95 |dt| {_f(ra.get('p95_abs_ms'))} ms")
 
 
 def cmd_analyze(args) -> int:
@@ -393,6 +419,9 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--z-off", dest="z_off", type=float)
             p.add_argument("--fusion-k", dest="fusion_k", type=int)
             p.add_argument("--feature", choices=["var", "decorr", "pca", "combo"])
+            p.add_argument("--clock", choices=["fit", "arrival"],
+                           help="frame times: fit = recovered from each node's µs counter (default), "
+                                "arrival = when the datagram reached the host")
 
     def live_opts(p):
         common(p)
